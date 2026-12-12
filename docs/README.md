@@ -6,11 +6,11 @@ Windows 系統匣的網路收發燈號。介面為正體中文，全程使用 Un
 
 | 設定 | 網路流量 |
 |---|---|
-| ![設定](docs/settings.png) | ![網路流量](docs/traffic.png) |
+| ![設定](settings.png) | ![網路流量](traffic.png) |
 
 | 網路統計 | 關於 |
 |---|---|
-| ![網路統計](docs/stats.png) | ![關於](docs/about.png) |
+| ![網路統計](stats.png) | ![關於](about.png) |
 
 ## 功能
 
@@ -34,7 +34,7 @@ Windows 系統匣的網路收發燈號。介面為正體中文，全程使用 Un
 
 ## 建置
 
-不需要 Visual Studio，使用系統內建的 `csc.exe`（C# 5）。
+不需要 Visual Studio，使用系統內建的 `csc.exe`（C# 5）。在專案根目錄執行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
@@ -51,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 | `app.ico` | exe 圖示（16／24／32／48，XP 相容格式） |
 | `build.ps1` | 建置腳本 |
 | `makeico.ps1` | 由程式內的繪圖函式產生 `app.ico` |
-| `docs/` | README 用的截圖 |
+| `docs/` | 說明文件（本檔）與截圖 |
 
 ## 設定與資料
 
