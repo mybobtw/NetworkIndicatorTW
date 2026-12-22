@@ -40,17 +40,18 @@ Windows 系統匣的網路收發燈號。介面為正體中文，全程使用 Un
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-產生 `NetworkIndicatorTW.exe`。刪除 `app.ico` 後重新建置，會自動重新產生圖示。
+產生 `build\NetworkIndicatorTW.exe`。刪除 `src\app.ico` 後重新建置，會自動重新產生圖示。
 
 ## 檔案
 
 | 檔案 | 說明 |
 |---|---|
-| `NetworkIndicatorTW.cs` | 全部程式碼 |
-| `NetworkIndicatorTW.manifest` | 視覺樣式、DPI、作業系統相容宣告 |
-| `app.ico` | exe 圖示（16／24／32／48，XP 相容格式） |
+| `src/NetworkIndicatorTW.cs` | 全部程式碼 |
+| `src/NetworkIndicatorTW.manifest` | 視覺樣式、DPI、作業系統相容宣告 |
+| `src/app.ico` | exe 圖示（16／24／32／48，XP 相容格式） |
 | `build.ps1` | 建置腳本 |
 | `makeico.ps1` | 由程式內的繪圖函式產生 `app.ico` |
+| `build/` | 編譯產出的 exe（不納入版控） |
 | `docs/` | 說明文件（本檔）與截圖 |
 
 ## 設定與資料

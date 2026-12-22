@@ -1,6 +1,6 @@
 # Generates app.ico (DIB entries 16/24/32/48, XP compatible) from Icons.Draw in the built exe.
 Add-Type -AssemblyName System.Drawing
-$asm = [Reflection.Assembly]::LoadFrom((Join-Path $PSScriptRoot 'NetworkIndicatorTW.exe'))
+$asm = [Reflection.Assembly]::LoadFrom((Join-Path $PSScriptRoot 'build\NetworkIndicatorTW.exe'))
 $draw = $asm.GetType('Icons').GetMethod('Draw', [Reflection.BindingFlags]'NonPublic,Static')
 $sizes = 16,24,32,48
 $ms = New-Object IO.MemoryStream; $w = New-Object IO.BinaryWriter $ms
@@ -26,5 +26,5 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
   $w.Write([uint32]$blobs[$i].Length); $w.Write([uint32]$off); $off += $blobs[$i].Length
 }
 foreach ($b in $blobs) { $w.Write($b) }
-[IO.File]::WriteAllBytes((Join-Path $PSScriptRoot 'app.ico'), $ms.ToArray())
+[IO.File]::WriteAllBytes((Join-Path $PSScriptRoot 'src\app.ico'), $ms.ToArray())
 'app.ico written'

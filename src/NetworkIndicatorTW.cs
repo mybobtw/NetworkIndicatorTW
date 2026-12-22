@@ -6,10 +6,12 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
+using System.IO;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
+using System.Xml;
 using Microsoft.Win32;
 
 static class Native
@@ -88,7 +90,47 @@ class Cfg
 
     static int GI(RegistryKey k, string n, int d) { object v = k.GetValue(n); return v is int ? (int)v : d; }
 
+    // 設定檔：%APPDATA%\NetworkIndicatorTW\settings.xml（開機啟動仍須寫在 Windows 的 Run 登錄項）
+    public static readonly string FilePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"NetworkIndicatorTW\settings.xml");
+
+    static int Cl(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
+    static string Q(XmlNode r, string n) { XmlNode x = r.SelectSingleNode(n); return x == null ? null : x.InnerText; }
+    static int XI(XmlNode r, string n, int d) { int v; return int.TryParse(Q(r, n), out v) ? v : d; }
+
     public static Cfg Load()
+    {
+        Cfg c = new Cfg();
+        if (File.Exists(FilePath))
+        {
+            try
+            {
+                XmlDocument d = new XmlDocument(); d.Load(FilePath);
+                XmlNode r = d.DocumentElement;
+                c.All = XI(r, "IndicateAll", 1) != 0; c.Tcp = XI(r, "DisplayTCP", 1) != 0;
+                c.Udp = XI(r, "DisplayUDP", 0) != 0; c.Icmp = XI(r, "DisplayICMP", 0) != 0;
+                c.Gray = XI(r, "UseGrayedIcon", 1) != 0;
+                c.Dur = Cl(XI(r, "GlobalDuration", 100), 50, 3000);
+                c.Type = Cl(XI(r, "GlobalIconType", 0), 0, 2);
+                for (int i = 0; i < 3; i++)
+                {
+                    XmlNode x = r.SelectSingleNode("Interface[@n='" + (i + 1) + "']");
+                    if (x == null) continue;
+                    c.Guid[i] = (Q(x, "Guid") ?? "").Trim();
+                    c.IDur[i] = Cl(XI(x, "Duration", 500), 250, 3000);
+                    c.Show[i] = XI(x, "Show", 0) != 0;
+                    c.IType[i] = Cl(XI(x, "IconType", 0), 0, 2);
+                }
+            }
+            catch { return new Cfg(); }
+            return c;
+        }
+        c = LoadReg();
+        try { c.Save(); } catch { }   // 由舊版登錄檔設定移轉成 XML
+        return c;
+    }
+
+    static Cfg LoadReg()
     {
         Cfg c = new Cfg();
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key))
@@ -97,15 +139,15 @@ class Cfg
             c.All = GI(k, "IndicateAll", 1) != 0; c.Tcp = GI(k, "DisplayTCP", 1) != 0;
             c.Udp = GI(k, "DisplayUDP", 0) != 0; c.Icmp = GI(k, "DisplayICMP", 0) != 0;
             c.Gray = GI(k, "UseGrayedIcon", 1) != 0;
-            c.Dur = Math.Max(50, Math.Min(3000, GI(k, "GlobalDuration", 100)));
-            c.Type = Math.Max(0, Math.Min(2, GI(k, "GlobalIconType", 0)));
+            c.Dur = Cl(GI(k, "GlobalDuration", 100), 50, 3000);
+            c.Type = Cl(GI(k, "GlobalIconType", 0), 0, 2);
             for (int i = 0; i < 3; i++)
             {
                 string n = (i + 1).ToString();
                 c.Guid[i] = (k.GetValue("SelectedInterfaceGUID" + n) as string) ?? "";
-                c.IDur[i] = Math.Max(250, Math.Min(3000, GI(k, "InterfaceDuration" + n, 500)));
+                c.IDur[i] = Cl(GI(k, "InterfaceDuration" + n, 500), 250, 3000);
                 c.Show[i] = GI(k, "DisplayInterfaceIcon" + n, 0) != 0;
-                c.IType[i] = Math.Max(0, Math.Min(2, GI(k, "DisplayInterfaceIconType" + n, 0)));
+                c.IType[i] = Cl(GI(k, "DisplayInterfaceIconType" + n, 0), 0, 2);
             }
         }
         return c;
@@ -113,21 +155,26 @@ class Cfg
 
     public void Save()
     {
-        using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key))
+        XmlDocument d = new XmlDocument();
+        XmlElement r = d.CreateElement("Settings"); d.AppendChild(r);
+        Action<XmlElement, string, string> add = delegate (XmlElement p, string n, string v)
         {
-            k.SetValue("IndicateAll", All ? 1 : 0); k.SetValue("DisplayTCP", Tcp ? 1 : 0);
-            k.SetValue("DisplayUDP", Udp ? 1 : 0); k.SetValue("DisplayICMP", Icmp ? 1 : 0);
-            k.SetValue("UseGrayedIcon", Gray ? 1 : 0); k.SetValue("GlobalDuration", Dur);
-            k.SetValue("GlobalIconType", Type);
-            for (int i = 0; i < 3; i++)
-            {
-                string n = (i + 1).ToString();
-                k.SetValue("SelectedInterfaceGUID" + n, Guid[i]);
-                k.SetValue("InterfaceDuration" + n, IDur[i]);
-                k.SetValue("DisplayInterfaceIcon" + n, Show[i] ? 1 : 0);
-                k.SetValue("DisplayInterfaceIconType" + n, IType[i]);
-            }
+            XmlElement e = d.CreateElement(n); e.InnerText = v; p.AppendChild(e);
+        };
+        add(r, "IndicateAll", All ? "1" : "0"); add(r, "DisplayTCP", Tcp ? "1" : "0");
+        add(r, "DisplayUDP", Udp ? "1" : "0"); add(r, "DisplayICMP", Icmp ? "1" : "0");
+        add(r, "UseGrayedIcon", Gray ? "1" : "0"); add(r, "GlobalDuration", Dur.ToString());
+        add(r, "GlobalIconType", Type.ToString());
+        for (int i = 0; i < 3; i++)
+        {
+            XmlElement x = d.CreateElement("Interface"); x.SetAttribute("n", (i + 1).ToString()); r.AppendChild(x);
+            add(x, "Guid", Guid[i]); add(x, "Duration", IDur[i].ToString());
+            add(x, "Show", Show[i] ? "1" : "0"); add(x, "IconType", IType[i].ToString());
         }
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+        string tmp = FilePath + ".tmp";
+        d.Save(tmp);
+        File.Copy(tmp, FilePath, true); File.Delete(tmp);
     }
 
     public static bool GetStartup()
@@ -313,7 +360,7 @@ class App : ApplicationContext
         RefreshNics();
         Apply();
         tick.Interval = 50;
-        tick.Tick += delegate { Tick(); };
+        tick.Tick += delegate { try { Tick(); } catch { } };
         tick.Start();
     }
 
@@ -331,11 +378,21 @@ class App : ApplicationContext
         try
         {
             foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces())
-                if (n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
+                if (n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Has(n, Filters))
                     Nics.Add(n);
         }
         catch { }
         lastNic = sw.ElapsedMilliseconds;
+    }
+
+    // 篩選驅動（WFP、QoS…）與實體網卡共用計數；虛擬網卡不計入「全部介面」，避免重複計算
+    static readonly string[] Filters = { "-WFP ", "-QoS ", "-Npcap ", "-VirtualBox ", "LightWeight Filter", "Packet Scheduler" };
+    static readonly string[] Virtuals = { "VMware", "Hyper-V", "vEthernet", "VirtualBox", "Virtual", "Bluetooth", "TAP-", "WireGuard", "Npcap" };
+    static bool Has(NetworkInterface n, string[] keys)
+    {
+        string s = n.Name + "|" + n.Description;
+        foreach (string k in keys) if (s.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        return false;
     }
 
     public void Apply()
@@ -352,17 +409,33 @@ class App : ApplicationContext
         return null;
     }
 
+    // 舊版 API 的位元組計數器可能是 32 位元（約 4 GB 回繞）：偵測由接近上限掉回接近 0，補上 2^32
+    class Wrap { public long PR, PT, OR, OT; }
+    readonly Dictionary<string, Wrap> wraps = new Dictionary<string, Wrap>();
+    static bool Dropped(long p, long c) { return c < p && p > 0xC0000000L && c < 0x40000000L; }
+    void Read(NetworkInterface n, out long rx, out long tx)
+    {
+        IPv4InterfaceStatistics st = n.GetIPv4Statistics();
+        long r = st.BytesReceived, t = st.BytesSent;
+        Wrap w;
+        if (!wraps.TryGetValue(n.Id, out w)) { w = new Wrap(); wraps[n.Id] = w; }
+        if (Dropped(w.PR, r)) w.OR += 1L << 32;
+        if (Dropped(w.PT, t)) w.OT += 1L << 32;
+        w.PR = r; w.PT = t;
+        rx = r + w.OR; tx = t + w.OT;
+    }
+
     // 回傳 {接收位元組, 傳送位元組, 連線速度}；id 為 null 代表全部介面
     public long[] Totals(string id)
     {
         long rx = 0, tx = 0, sp = 0;
         foreach (NetworkInterface n in Nics)
         {
-            if (id != null && n.Id != id) continue;
+            if (id != null ? n.Id != id : Has(n, Virtuals)) continue;
             try
             {
-                IPv4InterfaceStatistics st = n.GetIPv4Statistics();
-                rx += st.BytesReceived; tx += st.BytesSent;
+                long r, t; Read(n, out r, out t);
+                rx += r; tx += t;
                 if (n.OperationalStatus == OperationalStatus.Up && n.Speed > sp) sp = n.Speed;
             }
             catch { }
@@ -418,7 +491,7 @@ class App : ApplicationContext
             NetworkInterface n = Find(C.Guid[i]);
             bool up = n != null && n.OperationalStatus == OperationalStatus.Up;
             long r = 0, t = 0;
-            if (n != null) { try { IPv4InterfaceStatistics st = n.GetIPv4Statistics(); r = st.BytesReceived; t = st.BytesSent; } catch { } }
+            if (n != null) { try { Read(n, out r, out t); } catch { } }
             Upd(S[i], r, t, C.IDur[i], C.IType[i], C.Gray && !up, now);
         }
         if (now - lastTip > 1000) { lastTip = now; UpdateTips(); }
@@ -426,8 +499,11 @@ class App : ApplicationContext
 
     void SetTip(Slot s, string name, long[] t)
     {
-        string txt = name + "\n速度 " + U.Speed(t[2]) + "\n已接收 " + U.Bytes(t[0]) + "\n已傳送 " + U.Bytes(t[1]);
-        s.Ni.Text = txt.Length > 120 ? txt.Substring(0, 120) : txt;
+        // NotifyIcon.Text 在 .NET 4.0 上限 63 字：統計行保留，名稱截短
+        string rest = "\n速度 " + U.Speed(t[2]) + "\n已接收 " + U.Bytes(t[0]) + "\n已傳送 " + U.Bytes(t[1]);
+        int room = Math.Max(0, 63 - rest.Length);
+        string txt = (name.Length > room ? name.Substring(0, room) : name) + rest;
+        s.Ni.Text = txt.Length > 63 ? txt.Substring(0, 63) : txt;
     }
 
     void UpdateTips()
