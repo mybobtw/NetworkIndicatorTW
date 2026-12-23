@@ -1,3 +1,13 @@
+## 20261223_143958
+
+- 設定檔改名為與程式主檔名相同（`NetworkIndicatorTW.xml`）；舊的 `settings.xml` 會複製沿用，原檔保留。
+
+SHA-256（`NetworkIndicatorTW.exe`）：
+
+```
+d5da832339492935770161661674e2abaa0861761567bfee00882388a51961f9
+```
+
 ## 20261223_143908
 
 - 讀取 `settings.xml` 時停用外部實體解析（`XmlResolver = null`）。

@@ -80,8 +80,8 @@ certutil -hashfile NetworkIndicatorTW.exe SHA256
 
 ## 設定與資料
 
-- 設定存放於 `%APPDATA%\NetworkIndicatorTW\settings.xml`，不讀取舊版 ITSamples 的設定。儲存時會先寫入同目錄的 `settings.xml.tmp`，再覆蓋原檔。
-- 沒有 `settings.xml` 時，啟動時會讀取先前版本在 `HKCU\SOFTWARE\NetworkIndicatorTW` 的設定（沒有則用預設值）並寫成 XML。原登錄檔機碼不會刪除。
+- 設定存放於 `%APPDATA%\NetworkIndicatorTW\NetworkIndicatorTW.xml`（主檔名與執行檔相同），不讀取舊版 ITSamples 的設定。儲存時會先寫入同目錄的 `NetworkIndicatorTW.xml.tmp`，再覆蓋原檔。
+- 沒有 `NetworkIndicatorTW.xml` 時，啟動時先沿用同目錄舊版的 `settings.xml`（複製，原檔保留）；兩者都沒有時讀取先前版本在 `HKCU\SOFTWARE\NetworkIndicatorTW` 的設定（沒有則用預設值）並寫成 XML。原登錄檔機碼不會刪除。
 - 開機啟動項為 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `NetworkIndicatorTW`。
 - 不連線到任何外部網路，只讀取本機網卡與 TCP／UDP／ICMP 計數。
 
