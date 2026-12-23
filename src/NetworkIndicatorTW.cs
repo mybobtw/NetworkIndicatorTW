@@ -105,7 +105,7 @@ class Cfg
         {
             try
             {
-                XmlDocument d = new XmlDocument(); d.Load(FilePath);
+                XmlDocument d = new XmlDocument(); d.XmlResolver = null; d.Load(FilePath);
                 XmlNode r = d.DocumentElement;
                 c.All = XI(r, "IndicateAll", 1) != 0; c.Tcp = XI(r, "DisplayTCP", 1) != 0;
                 c.Udp = XI(r, "DisplayUDP", 0) != 0; c.Icmp = XI(r, "DisplayICMP", 0) != 0;

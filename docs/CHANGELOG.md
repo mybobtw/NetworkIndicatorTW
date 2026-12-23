@@ -1,3 +1,13 @@
+## 20261223_143908
+
+- 讀取 `settings.xml` 時停用外部實體解析（`XmlResolver = null`）。
+
+SHA-256（`NetworkIndicatorTW.exe`）：
+
+```
+0a8638ff901dad806b49108c99e62c9dfe7e137f304e85351427023062d1ccd0
+```
+
 ## 20261223_143656
 
 - 目錄整理：原始碼放在 `src`、文件放在 `docs`、編譯後的執行檔放在 `build`。
