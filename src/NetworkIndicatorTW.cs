@@ -90,9 +90,10 @@ class Cfg
 
     static int GI(RegistryKey k, string n, int d) { object v = k.GetValue(n); return v is int ? (int)v : d; }
 
-    // 設定檔：%APPDATA%\NetworkIndicatorTW\settings.xml（開機啟動仍須寫在 Windows 的 Run 登錄項）
-    public static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"NetworkIndicatorTW\settings.xml");
+    // 設定檔：%APPDATA%\NetworkIndicatorTW\<程式主檔名>.xml（開機啟動仍須寫在 Windows 的 Run 登錄項）
+    static readonly string Dir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NetworkIndicatorTW");
+    public static readonly string FilePath = Path.Combine(Dir, Path.GetFileNameWithoutExtension(Application.ExecutablePath) + ".xml");
 
     static int Cl(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
     static string Q(XmlNode r, string n) { XmlNode x = r.SelectSingleNode(n); return x == null ? null : x.InnerText; }
@@ -101,6 +102,8 @@ class Cfg
     public static Cfg Load()
     {
         Cfg c = new Cfg();
+        string old = Path.Combine(Dir, "settings.xml");   // 舊版檔名，沿用一次
+        if (!File.Exists(FilePath) && File.Exists(old)) try { File.Copy(old, FilePath); } catch { }
         if (File.Exists(FilePath))
         {
             try
