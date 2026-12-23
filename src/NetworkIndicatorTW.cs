@@ -211,7 +211,7 @@ static class Icons
             return ic;
         }
     }
-    // 繪製圖示點陣圖（makeico.ps1 也會以反射呼叫它來產生 exe 圖示）
+    // 繪製圖示點陣圖（系匣圖示與「關於」視窗共用；src\app.ico 亦由此繪製）
     public static Bitmap Draw(int type, bool rx, bool tx, bool gray, int s)
     {
         Color off = Color.FromArgb(80, 92, 92), body = Color.FromArgb(38, 42, 54);
@@ -348,7 +348,7 @@ class App : ApplicationContext
         m.Items.Add("網路流量", null, delegate { OpenTraffic(); });
         m.Items.Add("網路統計", null, delegate { OpenStats(); });
         m.Items.Add(new ToolStripSeparator());
-        m.Items.Add("網路連線", null, delegate { U.Run("ncpa.cpl", ""); });
+        m.Items.Add("網路連線", null, delegate { U.Run(Environment.SystemDirectory + @"\ncpa.cpl", ""); });
         m.Items.Add(new ToolStripSeparator());
         m.Items.Add("結束", null, delegate { Quit(); });
         Slot[] all = { G, S[0], S[1], S[2] };
